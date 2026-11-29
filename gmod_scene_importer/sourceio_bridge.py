@@ -77,6 +77,10 @@ if ext_name:
         import_bsp = getattr(importlib.import_module(f"{BASE_MODULE}.blender_bindings.source1.bsp.import_bsp"), "import_bsp")
         ModelOptions = getattr(importlib.import_module(f"{BASE_MODULE}.blender_bindings.operators.import_settings_base"), "ModelOptions")
         ContentProvider = getattr(importlib.import_module(f"{BASE_MODULE}.library.shared.content_manager.provider"), "ContentProvider")
+        try:
+            SteamAppId = getattr(importlib.import_module(f"{BASE_MODULE}.library.shared.app_id"), "SteamAppId")
+        except Exception:
+            SteamAppId = None
 
         IS_EXTERNAL_SOURCEIO = True
         SOURCEIO_AVAILABLE = True
@@ -105,6 +109,7 @@ if not ext_name:
         from gmod_scene_importer.SourceIO_adv.blender_bindings.source1.bsp.import_bsp import import_bsp
         from gmod_scene_importer.SourceIO_adv.blender_bindings.operators.import_settings_base import ModelOptions
         from gmod_scene_importer.SourceIO_adv.library.shared.content_manager.provider import ContentProvider
+        from gmod_scene_importer.SourceIO_adv.library.shared.app_id import SteamAppId
 
         IS_EXTERNAL_SOURCEIO = False
         SOURCEIO_AVAILABLE = True
@@ -132,6 +137,7 @@ if not ext_name:
         import_bsp = None
         ModelOptions = None
         ContentProvider = object
+        SteamAppId = None
 
 # ==============================================================================
 # GMA & GMAContentProvider (Independent Pure-Python Implementation)
@@ -276,9 +282,23 @@ if GMAContentProvider is None and SOURCEIO_AVAILABLE:
 
         @property
         def steam_id(self):
-            return self._override_steamid or 4000
+            val = self._override_steamid or 4000
+            if SteamAppId is not None and not hasattr(val, "name"):
+                try:
+                    return SteamAppId(val)
+                except Exception:
+                    pass
+            return val
 
     GMAContentProvider = BridgeGMAContentProvider
+
+def _safe_add_gma(cm, gma_path):
+    if not GMAContentProvider:
+        return
+    try:
+        cm.add_child(GMAContentProvider(TinyPath(str(gma_path))))
+    except Exception as e:
+        print(f"[GModImporter] Skipped GMA {gma_path}: {e}")
 
 # ==============================================================================
 # GMOD MOUNT SETUP (Always defined and callable)
@@ -306,7 +326,7 @@ def setup_gmod_mounts(context, cm, user_path, override_cache_path=None):
         for item in os.listdir(str(addons_dir)):
             item_path = addons_dir / item
             if item.lower().endswith(".gma") and GMAContentProvider:
-                cm.add_child(GMAContentProvider(TinyPath(str(item_path))))
+                _safe_add_gma(cm, item_path)
             elif os.path.isdir(str(item_path)):
                 cm.add_child(LooseFilesContentProvider(TinyPath(str(item_path))))
 
@@ -320,7 +340,7 @@ def setup_gmod_mounts(context, cm, user_path, override_cache_path=None):
     if local_workshop:
         for item in os.listdir(str(local_workshop)):
             if item.lower().endswith(".gma") and GMAContentProvider:
-                cm.add_child(GMAContentProvider(TinyPath(str(local_workshop / item))))
+                _safe_add_gma(cm, local_workshop / item)
 
     # 3. Standard Games (HL2 / CSS)
     game_root = user_path
