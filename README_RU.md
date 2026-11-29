@@ -94,39 +94,66 @@ G-Blend/
 
 ---
 
-## 📖 Руководство по использованию
+## 📖 Подробная инструкция (по шагам)
 
-### Экспорт сцены из GMod
+### 1. Экспорт сцены из Garry's Mod
 
-1. Загрузи любую карту в GMod
-2. Открой **Spawnmenu → Utilities** или используй консоль
-3. Используй инструмент **Exporter** — выбери зону или экспортируй через AdvDupe2
-4. Сохрани экспортированный `.json`-файл в удобное место
+1. Зайди на любую карту в Garry's Mod и расставь пропы / рэгдоллы / эффекты (или возьми в руки оружие **ARC9**).
+2. Открой консоль игры (`~` или `Ё`) и введи нужную команду:
 
-### Импорт сцены в Blender
+| Команда | Аргументы | Что делает | Куда сохраняет (по умолчанию) |
+|---|---|---|---|
+| `gmod_scene_export_area` | `[радиус] [имя.json]` | Экспортирует все пропы, рэгдоллы и эффекты в кубе вокруг точки, куда смотрит прицел. По умолчанию радиус = `500` (куб 1000×1000×1000). | `garrysmod/data/gmod_scene_export/gmod_scene_area.json` |
+| `gmod_scene_export_look` | `[имя.json]` | Экспортирует **один объект**, на который ты смотришь (вместе со всеми привязанными к нему дочерними пропами/эффектами). | `garrysmod/data/gmod_scene_export/gmod_scene_look.json` |
+| `gmod_scene_export_live` | `[имя.json]` | Экспортирует **все** заспавненные игроком пропы на всей карте (без мусора самой карты). | `garrysmod/data/gmod_scene_export/gmod_scene_export.json` |
+| `gmod_scene_export_arc9` | `[имя.json]` | Захватывает **оружие ARC9**, которое сейчас у тебя в руках (со всеми обвесами, костями и положением рук). | `garrysmod/data/gmod_scene_export/arc9_runtime_scene.json` |
+| `advdupe2_export_clipboard` | `[имя.json]` | Экспортирует всё, что сейчас скопировано в буфер инструмента **AdvDupe2**. | `garrysmod/data/gmod_scene_export/gmod_scene_dupe.json` |
+| `advdupe2_export_to_json` | `<имя_файла_дюпа>` | Конвертирует уже сохранённый файл AdvDupe2 (`.txt` из папки `data/advdupe2/`) в JSON для Blender. | `garrysmod/data/gmod_scene_export/...json` |
 
-1. Открой Blender, перейди на вкладку **GMod Tools** в боковой панели
-2. В разделе **GMod Scene Importer**:
-   - **Scene JSON** — укажи путь к экспортированному `.json`
-   - **GMod Folder** — укажи путь к папке `GarrysMod/garrysmod/`
-   - *(Опционально)* **Workshop Content** — путь к папке аддонов для поддержки Workshop-моделей
-3. Нажми **Import Scene**
+**Примеры команд для консоли GMod:**
+```text
+gmod_scene_export_area 1000 my_scene.json
+gmod_scene_export_look my_ragdoll.json
+gmod_scene_export_arc9 my_ak.json
+```
+*(Если имя файла не указывать, команда сохранит файл под стандартным именем — просто бери последний созданный `.json` из папки `GarrysMod/garrysmod/data/gmod_scene_export/`).*
 
-### Импорт оружия ARC9
+---
 
-1. В GMod используй инструмент захвата ARC9 для экспорта JSON-файла оружия
-2. В Blender перейди на вкладку **ARC9 Weapon Importer**
-3. Укажи **GMod Folder** и путь к **Weapon JSON**
-4. Выбери **Spawn Mode** (Origin / Bone-relative)
-5. Нажми **Import ARC9 Weapon**
+### 2. Импорт сцены в Blender
 
-### Workshop-кэш (если модели не найдены)
+1. Открой Blender и нажми `N` во вьюпорте → вкладка **GMod Tools** → панель **GMod Scene Importer**.
+2. Заполни поля:
+   - **GMod Folder** — укажи путь к корневой папке игры (`...\steamapps\common\GarrysMod\`) или к `GarrysMod\garrysmod\`.
+   - **Scene JSON** — выбери `.json` файл из `GarrysMod\garrysmod\data\gmod_scene_export\`.
+   - **Workshop Content** *(если есть кастомные модели из мастерской)* — укажи папку `...\steamapps\workshop\content\4000\`.
+   - **Cache Storage** — выбери любую пустую папку на диске, куда аддон будет распаковывать модели из `.gma`.
+3. Если используешь модели из Workshop, сначала нажми **Scan & Cache GMAs** (достаточно сделать один раз или после установки новых аддонов).
+4. Нажми **Import GMod Scene**.
 
-Если после импорта часть моделей отсутствует:
-1. Укажи путь **Workshop Content** (папка загрузок Workshop в Steam)
-2. Укажи папку **Cache Storage** (куда будут распакованы GMA)
-3. Нажми **Scan & Cache GMAs** — аддон автоматически извлечёт весь нужный контент
-4. Повтори импорт
+---
+
+### 3. Импорт оружия ARC9 в Blender
+
+1. В GMod возьми нужное оружие **ARC9** в руки и пропиши в консоль:
+   ```text
+   gmod_scene_export_arc9
+   ```
+2. В Blender открой панель **ARC9 Weapon Importer** (там же, во вкладке **GMod Tools**).
+3. Укажи:
+   - **GMod Folder** — путь к папке `GarrysMod`.
+   - **Weapon JSON** — путь к файлу из `GarrysMod\garrysmod\data\gmod_scene_export\arc9_runtime_scene.json`.
+   - **Cache Storage** — папка кэша (если оружие из Workshop).
+   - **Import Hands Model** — включи, если нужны руки игрока вместе с оружием.
+4. Нажми **Import ARC9 Weapon**.
+
+---
+
+### 4. Если часть моделей пропала / не загрузилась (Workshop-кэш)
+
+1. Убедись, что указана папка **Cache Storage** и **Workshop Content** (`...\steamapps\workshop\content\4000\`).
+2. Нажми **Scan & Cache GMAs** — аддон проиндексирует `.gma`-архивы и при импорте сам вытащит нужные `.mdl` и текстуры.
+3. Повтори импорт.
 
 ---
 

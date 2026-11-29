@@ -94,39 +94,66 @@ G-Blend/
 
 ---
 
-## 📖 Usage Guide
+## 📖 Step-by-Step Usage Guide
 
-### Exporting a Scene from GMod
+### 1. Exporting a Scene from Garry's Mod
 
-1. Load any GMod map
-2. Open the **Spawnmenu → Utilities** or use the console
-3. Use the **Exporter** tool to select an area or use AdvDupe2 clipboard
-4. Save the exported `.json` file to a known location
+1. Load any map in Garry's Mod and place your props / ragdolls / effects (or equip an **ARC9** weapon).
+2. Open the in-game console (`~`) and run one of the commands below:
 
-### Importing a Scene into Blender
+| Command | Arguments | What it does | Default output path |
+|---|---|---|---|
+| `gmod_scene_export_area` | `[radius] [file.json]` | Exports all props, ragdolls, and effects inside a box around your crosshair. Default radius = `500` (1000×1000×1000 cube). | `garrysmod/data/gmod_scene_export/gmod_scene_area.json` |
+| `gmod_scene_export_look` | `[file.json]` | Exports **the single entity** you are aiming at (including attached child props/effects). | `garrysmod/data/gmod_scene_export/gmod_scene_look.json` |
+| `gmod_scene_export_live` | `[file.json]` | Exports **all** player-spawned props across the entire map (excluding map geometry). | `garrysmod/data/gmod_scene_export/gmod_scene_export.json` |
+| `gmod_scene_export_arc9` | `[file.json]` | Captures the **ARC9 weapon** currently in your hands (all attachments, bones, and hand rig). | `garrysmod/data/gmod_scene_export/arc9_runtime_scene.json` |
+| `advdupe2_export_clipboard` | `[file.json]` | Exports whatever is currently copied into your **AdvDupe2** clipboard. | `garrysmod/data/gmod_scene_export/gmod_scene_dupe.json` |
+| `advdupe2_export_to_json` | `<dupe_file>` | Converts a saved AdvDupe2 file (`.txt` in `data/advdupe2/`) to JSON for Blender. | `garrysmod/data/gmod_scene_export/...json` |
 
-1. Open Blender, go to the **GMod Tools** sidebar tab
-2. Under **GMod Scene Importer**:
-   - Set **Scene JSON** — path to your exported `.json` file
-   - Set **GMod Folder** — path to your `GarrysMod/garrysmod/` folder
-   - *(Optional)* Set **Workshop Content** path for addon model support
-3. Click **Import Scene**
+**Console examples:**
+```text
+gmod_scene_export_area 1000 my_scene.json
+gmod_scene_export_look my_ragdoll.json
+gmod_scene_export_arc9 my_ak.json
+```
+*(If you omit the filename, the default name is used — just pick the generated `.json` from `GarrysMod/garrysmod/data/gmod_scene_export/`).*
 
-### Importing an ARC9 Weapon
+---
 
-1. In GMod, use the ARC9 runtime capture tool to export a weapon JSON
-2. In Blender, go to the **ARC9 Weapon Importer** tab
-3. Set **GMod Folder** and **Weapon JSON** path
-4. Choose **Spawn Mode** (Origin / Bone-relative)
-5. Click **Import ARC9 Weapon**
+### 2. Importing a Scene into Blender
 
-### Workshop Cache (Missing Models Fix)
+1. Open Blender, press `N` in the 3D Viewport → **GMod Tools** tab → **GMod Scene Importer**.
+2. Fill in the paths:
+   - **GMod Folder** — path to `...\steamapps\common\GarrysMod\` (or `GarrysMod\garrysmod\`).
+   - **Scene JSON** — select the `.json` file from `GarrysMod\garrysmod\data\gmod_scene_export\`.
+   - **Workshop Content** *(for Workshop addons)* — path to `...\steamapps\workshop\content\4000\`.
+   - **Cache Storage** — any folder on disk where extracted `.gma` models/textures will be cached.
+3. If using Workshop models, click **Scan & Cache GMAs** first.
+4. Click **Import GMod Scene**.
 
-If some models appear missing after import:
-1. Set the **Workshop Content** path (Steam's Workshop download folder)
-2. Set a **Cache Storage** folder (where extracted GMAs will be stored)
-3. Click **Scan & Cache GMAs** — the addon will extract all relevant content automatically
-4. Re-run the import
+---
+
+### 3. Importing an ARC9 Weapon into Blender
+
+1. In GMod, equip your **ARC9** weapon and run in console:
+   ```text
+   gmod_scene_export_arc9
+   ```
+2. In Blender, open **ARC9 Weapon Importer** under the **GMod Tools** tab.
+3. Set:
+   - **GMod Folder** — your `GarrysMod` directory.
+   - **Weapon JSON** — `GarrysMod\garrysmod\data\gmod_scene_export\arc9_runtime_scene.json`.
+   - **Cache Storage** — your cache directory (if the weapon is from Workshop).
+   - **Import Hands Model** — enable to also import viewmodel hands.
+4. Click **Import ARC9 Weapon**.
+
+---
+
+### 4. Workshop Cache (if models are missing)
+
+1. Make sure **Cache Storage** and **Workshop Content** (`...\steamapps\workshop\content\4000\`) are set.
+2. Click **Scan & Cache GMAs** — the addon indexes `.gma` archives and extracts needed `.mdl`/materials on demand during import.
+3. Re-run the import.
 
 ---
 
