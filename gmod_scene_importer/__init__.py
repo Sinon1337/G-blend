@@ -26,7 +26,6 @@ from . import utils
 from . import gma_reader
 from . import operators_cache
 from . import operators_pull_materials
-from . import operators_livelink
 from . import operators
 from . import ui
 
@@ -36,7 +35,6 @@ importlib.reload(utils)
 importlib.reload(gma_reader)
 importlib.reload(operators_cache)
 importlib.reload(operators_pull_materials)
-importlib.reload(operators_livelink)
 importlib.reload(operators)
 importlib.reload(ui)
 
@@ -73,16 +71,10 @@ classes = (
     operators_cache.GModDumpIndex,
     ui.GMOD_PT_ImportPanel,
     ui.GMOD_PT_ARC9WeaponPanel,
-    ui.GMOD_PT_LiveLinkPanel,
     ui.GMOD_UL_BodygroupCategories,
     ui.GMOD_PT_BodygroupsPanel,
     ui.GMOD_PT_BoneMergePanel,
     ui.GMOD_PT_AttachedObjectsPanel,
-    operators_livelink.GModStartLiveLinkServer,
-    operators_livelink.GModStopLiveLinkServer,
-    operators_livelink.GModLaunchDedicatedServer,
-    operators_livelink.GModSpawnOperator,
-    operators_livelink.GModAlignOriginWithMap,
 )
 
 @bpy.app.handlers.persistent
@@ -303,160 +295,12 @@ def register():
         default=True
     )
     
-    bpy.types.Scene.gmod_livelink_port = bpy.props.IntProperty(
-        name="Live Link Port",
-        description="Port for the local HTTP Live Link server",
-        default=8000,
-        min=1024,
-        max=65535
-    )
-    
-    bpy.types.Scene.gmod_livelink_active = bpy.props.BoolProperty(
-        name="Live Link Active",
-        description="Is the GMod Live Link server running",
-        default=False
-    )
-    
-    bpy.types.Scene.gmod_livelink_packets_recv = bpy.props.IntProperty(
-        name="Live Link Packets Received",
-        default=0
-    )
-    
-    bpy.types.Scene.gmod_livelink_server_map = bpy.props.StringProperty(
-        name="GMod Server Map",
-        description="Map to load on the GMod Dedicated Server",
-        default="gm_construct"
-    )
-    
-    bpy.types.Scene.gmod_livelink_root_path = bpy.props.StringProperty(
-        name="GMod Game Folder",
-        description="Path to Garry's Mod root directory (contains srcds.exe)",
-        subtype='DIR_PATH',
-        default=""
-    )
-
-    def update_map_visibility(self, context):
-        hide = self.gmod_livelink_map_hide
-        
-        def set_exclude(layer_col, col_name, state):
-            if layer_col.collection.name == col_name:
-                layer_col.exclude = state
-                return True
-            for child in layer_col.children:
-                if set_exclude(child, col_name, state):
-                    return True
-            return False
-            
-        # Exclude from View Layer (the checkbox in outliner)
-        view_layer_root = context.view_layer.layer_collection
-        set_exclude(view_layer_root, "GMOD_MAP", hide)
-        
-        map_name = self.gmod_livelink_map_loaded
-        if map_name:
-            col_name = f"{map_name}.bsp"
-            set_exclude(view_layer_root, col_name, hide)
-            
-        # Also apply standard viewport/render hide as fallback
-        col = bpy.data.collections.get("GMOD_MAP")
-        if col:
-            col.hide_viewport = hide
-            col.hide_render = hide
-        if map_name:
-            col_bsp = bpy.data.collections.get(f"{map_name}.bsp")
-            if col_bsp:
-                col_bsp.hide_viewport = hide
-                col_bsp.hide_render = hide
-
-    bpy.types.Scene.gmod_livelink_load_map = bpy.props.BoolProperty(
-        name="Auto-load Map Geometry",
-        description="Automatically import GMod map geometry when Live Link starts",
-        default=False
-    )
-    bpy.types.Scene.gmod_livelink_auto_refine = bpy.props.BoolProperty(
-        name="Spawn Models Directly",
-        description="Automatically parse and spawn high-quality Source models instead of cubes during Live Link updates",
-        default=False
-    )
-    
-    def update_player_mesh_visibility(self, context):
-        hide = self.gmod_livelink_hide_player_meshes
-        for obj in bpy.data.objects:
-            if obj.name.startswith("GMod_Player_") and obj.type == 'ARMATURE':
-                for child in obj.children:
-                    if child.type == 'MESH':
-                        child.hide_viewport = hide
-                        child.hide_render = hide
-
-    bpy.types.Scene.gmod_livelink_hide_player_meshes = bpy.props.BoolProperty(
-        name="Hide Player Models",
-        description="Hide player meshes in viewport so they do not obstruct camera view",
-        default=False,
-        update=update_player_mesh_visibility
-    )
-    
-    def update_hitbox_visibility(self, context):
-        hide = self.gmod_livelink_hide_hitboxes
-        for obj in bpy.data.objects:
-            if obj.name.startswith("GMod_Prop_") and obj.type == 'MESH':
-                obj.hide_viewport = hide
-                obj.hide_render = hide
-
-    bpy.types.Scene.gmod_livelink_hide_hitboxes = bpy.props.BoolProperty(
-        name="Hide Hitbox Cubes",
-        description="Hide placeholder hitbox cubes when models are loaded",
-        default=False,
-        update=update_hitbox_visibility
-    )
-    
-    bpy.types.Scene.gmod_livelink_sync_viewport = bpy.props.EnumProperty(
-        name="Sync Viewport",
-        description="Sync active Blender 3D Viewport camera navigation in real-time to Garry's Mod",
-        items=[
-            ('NONE', 'Disabled', 'Do not sync viewport camera'),
-            ('PLAYER', 'Sync to Player', 'Sync viewport camera to local player in GMod'),
-            ('OPERATOR', 'Sync to Operator Cam', 'Sync viewport camera to green operator camera in GMod'),
-        ],
-        default='NONE'
-    )
-    
-    bpy.types.Scene.gmod_livelink_record = bpy.props.BoolProperty(
-        name="Record Motion Capture",
-        description="Enable real-time motion capture recording into keyframes",
-        default=False
-    )
-    bpy.types.Scene.gmod_livelink_map_loaded = bpy.props.StringProperty(
-        name="Loaded Map Name",
-        default=""
-    )
-    bpy.types.Scene.gmod_livelink_map_hide = bpy.props.BoolProperty(
-        name="Hide Map Geometry",
-        description="Hide or show the loaded map collection in the viewport",
-        default=False,
-        update=update_map_visibility
-    )
-    
-    from gmod_scene_importer.operators_livelink import gmod_freeze_update_callback
-    bpy.types.Object.gmod_physics_frozen = bpy.props.BoolProperty(
-        name="Freeze Physics",
-        description="Freeze physics of this entity in Garry's Mod",
-        default=False,
-        update=gmod_freeze_update_callback
-    )
-    bpy.types.Object.gmod_user_control_timeout = bpy.props.FloatProperty(
-        name="User Control Timeout",
-        description="How long (seconds) Blender should maintain control after user moves this object before resuming GMod sync",
-        default=10.0,
-        min=0.0,
-        max=300.0
-    )
-    
 def unregister():
     if gmod_selection_change_handler in bpy.app.handlers.depsgraph_update_post:
         bpy.app.handlers.depsgraph_update_post.remove(gmod_selection_change_handler)
     del bpy.types.Object.gmod_bg_categories
     del bpy.types.Object.gmod_bg_active_category
     del bpy.types.Object.show_bg_ui
-    del bpy.types.Object.gmod_physics_frozen
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)
         
@@ -479,19 +323,6 @@ def unregister():
     del bpy.types.Scene.gmod_weapon_skip_materials
     del bpy.types.Scene.gmod_weapon_pull_material_mode
     del bpy.types.Scene.gmod_weapon_import_hands
-    del bpy.types.Scene.gmod_livelink_port
-    del bpy.types.Scene.gmod_livelink_active
-    del bpy.types.Scene.gmod_livelink_packets_recv
-    del bpy.types.Scene.gmod_livelink_server_map
-    del bpy.types.Scene.gmod_livelink_root_path
-    del bpy.types.Scene.gmod_livelink_load_map
-    del bpy.types.Scene.gmod_livelink_auto_refine
-    del bpy.types.Scene.gmod_livelink_hide_player_meshes
-    del bpy.types.Scene.gmod_livelink_hide_hitboxes
-    del bpy.types.Scene.gmod_livelink_sync_viewport
-    del bpy.types.Scene.gmod_livelink_record
-    del bpy.types.Scene.gmod_livelink_map_loaded
-    del bpy.types.Scene.gmod_livelink_map_hide
 
 if __name__ == "__main__":
     register()

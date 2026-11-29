@@ -332,7 +332,7 @@ class WorkshopCacheManager:
                             copied = True
                 if copied:
                     extracted_any = True
-                    print(f"[GModCache] LiveLink: copied model files from folder addon {src_path}")
+                    print(f"[GModCache] copied model files from folder addon {src_path}")
 
         # 2. VPK extraction (GMod base content) - Run first to avoid scanning all GMAs for base assets
         mdl_abs = os.path.join(merged_dir, model_path_normalized)
@@ -389,11 +389,11 @@ class WorkshopCacheManager:
                                 extracted_any = True
                                 vpk_pending.discard(rel)
                             if vpk_matches:
-                                print(f"[GModCache] LiveLink: extracted {len(vpk_matches)} files from VPK {vpk_file} in {vpk_dir}")
+                                print(f"[GModCache] extracted {len(vpk_matches)} files from VPK {vpk_file} in {vpk_dir}")
                         except Exception:
                             continue
             except Exception as e:
-                print(f"[GModCache] LiveLink: VPK search failed: {e}")
+                print(f"[GModCache] VPK search failed: {e}")
 
         # 3. GMA surgical extraction - Only run if model MDL file is still missing from cache
         mdl_abs = os.path.join(merged_dir, model_path_normalized)
@@ -441,9 +441,9 @@ class WorkshopCacheManager:
                         if reader.extract_files(merged_dir, matches) > 0:
                             extracted_any = True
                             pending -= matches
-                            print(f"[GModCache] LiveLink: extracted {len(matches)} files from {gma_id}")
+                            print(f"[GModCache] extracted {len(matches)} files from {gma_id}")
                 except Exception as e:
-                    print(f"[GModCache] LiveLink: GMA read failed {gma_path}: {e}")
+                    print(f"[GModCache] GMA read failed {gma_path}: {e}")
 
         # 4. MDL header → queue VMT dependencies
         mdl_abs = os.path.join(merged_dir, model_path_normalized)
@@ -465,11 +465,11 @@ class WorkshopCacheManager:
                                     reader.extract_files(merged_dir, matches)
                                 vmt_pending -= matches
                                 extracted_any = True
-                                print(f"[GModCache] LiveLink: extracted {len(matches)} VMTs for {model_path_normalized}")
+                                print(f"[GModCache] extracted {len(matches)} VMTs for {model_path_normalized}")
                         except Exception:
                             continue
             except Exception as e:
-                print(f"[GModCache] LiveLink: MDL VMT scan failed: {e}")
+                print(f"[GModCache] MDL VMT scan failed: {e}")
 
         # After extraction: try direct path first (avoids full os.walk rebuild)
         if extracted_any:
@@ -477,11 +477,11 @@ class WorkshopCacheManager:
             if os.path.exists(direct):
                 WorkshopCacheManager._resolved_mdl_cache[model_path_normalized] = direct
                 ASSET_INDEX[model_path_normalized] = direct
-                print(f"[GModCache] LiveLink: cached {model_path_normalized}")
+                print(f"[GModCache] cached {model_path_normalized}")
                 return direct
             return None
 
-        print(f"[GModCache] LiveLink: cache MISS for {model_path_normalized}")
+        print(f"[GModCache] cache MISS for {model_path_normalized}")
         return None
 
 class GModScanWorkshop(bpy.types.Operator):
@@ -918,13 +918,6 @@ class GModClearCache(bpy.types.Operator):
                 
                 global ASSET_INDEX
                 ASSET_INDEX.clear()
-                try:
-                    from .operators_livelink import FAILED_REFINE_IDS, BONE_UPDATE_THROTTLE
-                    FAILED_REFINE_IDS.clear()
-                    BONE_UPDATE_THROTTLE.clear()
-                    print("[GModCache] Cleared JIT Refine failures cache and bone throttle.")
-                except Exception as e:
-                    print(f"[GModCache] Could not import livelink caches: {e}")
                 self.report({'INFO'}, "Cache Cleared.")
             except Exception as e:
                 self.report({'ERROR'}, f"Failed to clear cache: {e}")
