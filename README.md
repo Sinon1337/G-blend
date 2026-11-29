@@ -27,6 +27,9 @@ This repository contains **two components** that work together:
 > [!NOTE]
 > **Live Link** (real-time sync between GMod and Blender) is present in the codebase but is **not included** in this release. It will be released separately in a future update.
 
+> [!WARNING]
+> **Blender 5.3 is not supported** — the addon does not work on Blender 5.3. Use **Blender 4.1 – 5.2**.
+
 ---
 
 ## ✨ Features
@@ -161,7 +164,7 @@ gmod_scene_export_arc9 my_ak.json
 
 | Software | Version |
 |----------|---------|
-| Blender | 4.1 or newer |
+| Blender | 4.1 – 5.2 *(does not work on 5.3)* |
 | Garry's Mod | Any recent version |
 | Python | Bundled with Blender (no separate install) |
 
