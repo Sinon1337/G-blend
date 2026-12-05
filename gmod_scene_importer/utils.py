@@ -182,20 +182,8 @@ def rotate_source_ang_local_z(ang, deg=90):
 
 def extract_entity_ang(obj_data):
     ang = _normalize_ang(obj_data.get('ang') or obj_data.get('rotation_euler'))
-    is_effect = obj_data.get('is_effect', False) or (obj_data.get('class') == 'prop_effect')
+    is_effect = obj_data.get('is_effect', False) or ((obj_data.get('class') or '').lower() == 'prop_effect')
     if is_effect:
-        bones = obj_data.get('bones', [])
-        if bones and len(bones) > 0:
-            root_ang = None
-            for b in bones:
-                p = b.get('parent')
-                if p is None or p < 0:
-                    root_ang = b.get('angle') or b.get('ang')
-                    break
-            if not root_ang and len(bones) > 0:
-                root_ang = bones[0].get('angle') or bones[0].get('ang')
-            if root_ang:
-                return _normalize_ang(root_ang)
         return rotate_source_ang_local_z(ang, 90)
     return ang
 
